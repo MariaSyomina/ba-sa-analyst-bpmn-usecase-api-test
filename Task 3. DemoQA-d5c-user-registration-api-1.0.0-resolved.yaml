@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: Book Store Registration API
+  description: API регистрации пользователя по кнопке Register
+  version: 1.0.0
+servers:
+- url: https://demoqa.com
+  description: DemoQA environment
+paths:
+  /Account/v1/User:
+    post:
+      summary: Регистрация пользователя
+      description: Создание нового пользователя после успешной проверки captcha.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+            example:
+              firstName: Ivan
+              lastName: Ivanov
+              userName: ivan
+              password: Password1!
+              captchaToken: 03AFcWeA7vTq4L8xg5hWQhP3s9vYk2JfN8eR6mZaBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890abcdef
+        required: true
+      responses:
+        "201":
+          description: Пользователь успешно зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisterSuccessResponse"
+              example:
+                userID: 80f4c5a2-1234-5678-9abc-def012345678
+                username: ivan
+        "400":
+          description: Ошибка валидации данных
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              examples:
+                invalidPassword:
+                  value:
+                    errorCode: VALIDATION_ERROR
+                    message: "Password must have at least one non alphanumeric character, one digit ('0'-'9'), one uppercase ('A'-'Z'), one lowercase ('a'-'z') and must be at least 8 characters in length."
+                captchaRequired:
+                  value:
+                    errorCode: CAPTCHA_REQUIRED
+                    message: Please verify reCaptcha to register!
+        "409":
+          description: Пользователь уже существует
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                errorCode: USER_ALREADY_EXISTS
+                message: User exists!
+        "500":
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                errorCode: INTERNAL_SERVER_ERROR
+                message: Internal server error
+components:
+  schemas:
+    RegisterRequest:
+      required:
+      - captchaToken
+      - firstName
+      - lastName
+      - password
+      - userName
+      type: object
+      properties:
+        firstName:
+          maxLength: 50
+          minLength: 1
+          type: string
+          description: Имя пользователя
+        lastName:
+          maxLength: 50
+          minLength: 1
+          type: string
+          description: Фамилия пользователя
+        userName:
+          maxLength: 50
+          minLength: 3
+          pattern: "^[A-Za-z0-9_]+$"
+          type: string
+          description: Уникальный логин пользователя
+        password:
+          maxLength: 100
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).+$"
+          type: string
+          description: "Минимум 8 символов, 1 цифра, 1 заглавная, 1 строчная буква и 1 спецсимвол"
+        captchaToken:
+          maxLength: 5000
+          minLength: 20
+          type: string
+          description: Google reCAPTCHA verification token received from client
+          example: 03AFcWeA7vTq4L8xg5hWQhP3s9vYk2JfN8eR6mZaBcDeFgHiJkLmNoPqRsTuVwXyZ1234567890abcdef
+    RegisterSuccessResponse:
+      required:
+      - message
+      - success
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+    ErrorResponse:
+      required:
+      - errorCode
+      - message
+      type: object
+      properties:
+        errorCode:
+          type: string
+          enum:
+          - VALIDATION_ERROR
+          - CAPTCHA_REQUIRED
+          - USER_ALREADY_EXISTS
+          - INTERNAL_SERVER_ERROR
+        message:
+          type: string
